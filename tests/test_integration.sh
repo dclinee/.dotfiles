@@ -56,7 +56,7 @@ check "rust ftplugin 存在" "[[ -f ${DOTFILES_ROOT}/vim/ftplugin/rust.vim ]]"
 # 4. Git 配置验证
 echo "--- Git 配置 ---"
 check "git config 可读取" "git config --global user.name > /dev/null 2>&1"
-check "hooksPath 配置正确" "git config --global core.hooksPath 2>/dev/null | grep -q 'dotfiles/git/hooks'"
+check "hooksPath 仅在本仓库启用" "git -C ${DOTFILES_ROOT} config --local core.hooksPath 2>/dev/null | grep -q 'dotfiles/git/hooks'"
 if [[ "$(uname)" == "Darwin" ]]; then
   check "Git credential helper 使用 osxkeychain" "git config --global credential.helper 2>/dev/null | grep -q osxkeychain"
 else

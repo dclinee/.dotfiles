@@ -28,11 +28,8 @@ ln -sf ~/.dotfiles/git/.gitattributes ~/.gitattributes
 mkdir -p ~/.config/gh
 cp ~/.dotfiles/git/gh_config.yml ~/.config/gh/config.yml
 
-# 可选：设置公共 hooks 目录
-mkdir -p ~/.git/hooks
-cp ~/.dotfiles/git/hooks/* ~/.git/hooks/
-# 或使用 git config:
-git config --global core.hooksPath ~/.dotfiles/git/hooks
+# 可选：仅在当前仓库启用公共 hooks（不要用 --global，会波及所有项目）
+git config core.hooksPath ~/.dotfiles/git/hooks
 
 # 通过 bootstrap.sh
 ./bootstrap.sh --git
@@ -206,11 +203,11 @@ git aliases       # 查看所有别名
 
 ## Git Hooks
 
-`hooks/` 目录提供公共 hooks 模板，需手动启用：
+`hooks/` 目录提供公共 hooks 模板。安装 Git 模块时只会在 **dotfiles 仓库内**自动启用；其他仓库如需使用请手动执行：
 
 ```bash
-# 设置全局 hooks 目录
-git config --global core.hooksPath ~/.dotfiles/git/hooks
+# 在目标仓库内执行（不要加 --global）
+git config core.hooksPath ~/.dotfiles/git/hooks
 ```
 
 包含的 hooks：

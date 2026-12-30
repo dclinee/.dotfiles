@@ -19,13 +19,23 @@ main() {
   echo_step "安装 Git 配置..."
 
   # .gitconfig
-  safe_symlink "${GIT_HOME}/.gitconfig" "${HOME}/.gitconfig" || true
+  safe_symlink "${GIT_HOME}/.gitconfig" "${HOME}/.gitconfig"
 
   # .gitignore_global
-  safe_symlink "${GIT_HOME}/.gitignore_global" "${HOME}/.gitignore_global" || true
+  safe_symlink "${GIT_HOME}/.gitignore_global" "${HOME}/.gitignore_global"
 
   # .gitattributes
-  safe_symlink "${GIT_HOME}/.gitattributes" "${HOME}/.gitattributes" || true
+  safe_symlink "${GIT_HOME}/.gitattributes" "${HOME}/.gitattributes"
+
+  # 公共 hooks 仅在本仓库启用，避免全局 hooksPath 波及机器上其他项目
+  if [[ -d "${DOTFILES_ROOT}/.git" ]]; then
+    if is_dry_run; then
+      echo_detail "[dry-run] 将在 ${DOTFILES_ROOT} 启用 core.hooksPath"
+    else
+      git -C "${DOTFILES_ROOT}" config core.hooksPath "${DOTFILES_ROOT}/git/hooks"
+      echo_success "已在 dotfiles 仓库内启用公共 hooks"
+    fi
+  fi
 
   echo_success "Git 配置已链接"
 

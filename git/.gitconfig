@@ -28,8 +28,8 @@
     quotepath = false
     excludesfile = ~/.dotfiles/git/.gitignore_global
     attributesfile = ~/.dotfiles/git/.gitattributes
-    # Git hooks 目录（可选，集中管理公共 hooks）
-    hooksPath = ~/.dotfiles/git/hooks
+    # 说明: 公共 hooks 不通过全局 hooksPath 下发（会波及机器上所有仓库），
+    # 由 git/install.sh 仅在 dotfiles 仓库内启用 core.hooksPath。
 	compression = 0
 
 # --- 初始化配置 ---
@@ -206,5 +206,3 @@
 [http]
 	postBuffer = 524288000
 	timeout = 300
-[safe]
-	directory = *

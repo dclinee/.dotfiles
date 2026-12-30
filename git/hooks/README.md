@@ -2,7 +2,7 @@
 # Git Hooks 模板
 # ======================
 # 将本目录设为公共 hooks 目录:
-#   git config --global core.hooksPath ~/.dotfiles/git/hooks
+#   git config core.hooksPath ~/.dotfiles/git/hooks   # 在目标仓库内执行（不要 --global）
 #
 # 每个脚本需加上可执行权限:
 #   chmod +x pre-commit commit-msg pre-push
