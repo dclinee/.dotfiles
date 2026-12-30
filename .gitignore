@@ -16,6 +16,9 @@ Thumbs.db
 # 版本锁定（由 pin.sh 运行时生成）
 versions.lock
 
+# zsh 插件运行时产物（zoxide init 生成，不入库）
+zsh/plugins/zoxide/
+
 # 沙盒环境
 dotfiles-sandbox-*/
 
