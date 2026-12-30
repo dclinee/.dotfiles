@@ -68,7 +68,7 @@ create_dirs() {
 # ======================
 link_config() {
   echo_step "创建 SSH 配置链接..."
-  safe_symlink "${SSH_DIR}/config" "${HOME}/.ssh/config" || true
+  safe_symlink "${SSH_DIR}/config" "${HOME}/.ssh/config"
 
   # 验证链接
   echo_step "验证配置链接..."

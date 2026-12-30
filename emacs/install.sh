@@ -39,6 +39,11 @@ install_emacs() {
 
   echo_step "安装 Emacs..."
 
+  if is_dry_run; then
+    echo_detail "[dry-run] Emacs 未安装，将尝试通过系统包管理器安装"
+    return 0
+  fi
+
   if command -v brew > /dev/null 2>&1; then
     brew install emacs 2>>"${LOG_FILE}" && echo_success "Emacs 安装完成（brew）"
   elif command -v apt > /dev/null 2>&1; then
@@ -61,6 +66,11 @@ install_emacs() {
 # ======================
 link_configs() {
   echo_step "链接 Emacs 配置..."
+
+  if is_dry_run; then
+    echo_detail "[dry-run] 将链接 Emacs 配置到 ~/.config/emacs（跳过备份与落盘）"
+    return 0
+  fi
 
   # 优先使用 XDG 路径 ~/.config/emacs/（Emacs 27+）
   # 回退到传统路径 ~/.emacs.d/
@@ -111,7 +121,7 @@ link_configs() {
       echo_warning "已备份: ${file} -> ${file}.bak"
     fi
 
-    safe_symlink "${src}" "${dst}" || true
+    safe_symlink "${src}" "${dst}"
   done
 
   # 链接 lisp/ 目录
@@ -124,7 +134,7 @@ link_configs() {
     mv "${lisp_dst}" "${lisp_dst}.bak"
     echo_warning "已备份旧 lisp/ 目录"
   fi
-  safe_symlink "${lisp_src}" "${lisp_dst}" || true
+  safe_symlink "${lisp_src}" "${lisp_dst}"
 
   # 链接 site-lisp/ 目录
   local site_lisp_src="${EMACS_DIR}/site-lisp"
@@ -136,11 +146,11 @@ link_configs() {
     mv "${site_lisp_dst}" "${site_lisp_dst}.bak"
     echo_warning "已备份旧 site-lisp/ 目录"
   fi
-  safe_symlink "${site_lisp_src}" "${site_lisp_dst}" || true
+  safe_symlink "${site_lisp_src}" "${site_lisp_dst}"
 
   # 链接 ede-projects.el（如果存在）
   if [[ -f "${EMACS_DIR}/ede-projects.el" ]]; then
-    safe_symlink "${EMACS_DIR}/ede-projects.el" "${emacs_config_dir}/ede-projects.el" || true
+    safe_symlink "${EMACS_DIR}/ede-projects.el" "${emacs_config_dir}/ede-projects.el"
   fi
 
   echo_success "配置文件已链接到 ${emacs_config_dir}"
@@ -169,6 +179,11 @@ create_cache_dirs() {
 # 首次启动（自动安装包）
 # ======================
 bootstrap_packages() {
+  if is_dry_run; then
+    echo_detail "[dry-run] 跳过 Emacs 包索引更新"
+    return 0
+  fi
+
   if ! command -v emacs > /dev/null 2>&1; then
     echo_warning "Emacs 不可用，跳过包安装"
     return 0

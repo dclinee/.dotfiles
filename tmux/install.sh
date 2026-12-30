@@ -81,7 +81,7 @@ main() {
   install_tmux_binary
 
   # 创建符号链接
-  safe_symlink "${TMUX_HOME}/.tmux.conf" "${HOME}/.tmux.conf" || true
+  safe_symlink "${TMUX_HOME}/.tmux.conf" "${HOME}/.tmux.conf"
   echo_success "Tmux 配置已链接"
 
   # 安装 TPM

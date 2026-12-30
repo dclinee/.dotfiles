@@ -137,7 +137,7 @@ configure_uv_mirror() {
     return 0
   fi
 
-  safe_symlink "${PYTHON_DIR}/uv.toml.template" "${uv_config_dir}/uv.toml" || true
+  safe_symlink "${PYTHON_DIR}/uv.toml.template" "${uv_config_dir}/uv.toml"
   echo_success "uv 配置已链接"
 }
 
@@ -156,7 +156,7 @@ configure_pip_mirror() {
     return 0
   fi
 
-  safe_symlink "${PYTHON_DIR}/pip.conf" "${pip_config_dir}/pip.conf" || true
+  safe_symlink "${PYTHON_DIR}/pip.conf" "${pip_config_dir}/pip.conf"
   echo_success "pip 配置已链接"
 }
 
@@ -171,7 +171,7 @@ link_pythonrc() {
     return 0
   fi
 
-  safe_symlink "${PYTHON_DIR}/pythonrc.py" "${HOME}/.pythonrc.py" || true
+  safe_symlink "${PYTHON_DIR}/pythonrc.py" "${HOME}/.pythonrc.py"
   echo_success "pythonrc.py 已链接"
 }
 
@@ -191,7 +191,7 @@ link_pyproject() {
     return 0
   fi
 
-  safe_symlink "${PYTHON_DIR}/pyproject.toml.template" "${pyproject_link}" || true
+  safe_symlink "${PYTHON_DIR}/pyproject.toml.template" "${pyproject_link}"
   echo_success "pyproject.toml 已链接（全局默认）"
 }
 

@@ -16,8 +16,12 @@ printf '安装日志将保存到: %s\n' "${LOG_FILE}"
 
 # 创建必要的目录
 echo_step "创建必要目录..."
-mkdir -p "${WEZTERM_DIR}/core" "${WEZTERM_DIR}/platform" 2>/dev/null
-echo_success "目录创建完成"
+if is_dry_run; then
+  echo_detail "[dry-run] 跳过目录创建"
+else
+  mkdir -p "${WEZTERM_DIR}/core" "${WEZTERM_DIR}/platform" 2>/dev/null
+  echo_success "目录创建完成"
+fi
 
 # 检查 Wezterm 是否安装
 check_wezterm_install() {
@@ -41,27 +45,13 @@ create_wezterm_link() {
   local link_path="${HOME}/.wezterm.lua"
   local target_path="${WEZTERM_DIR}/wezterm.lua"
 
-  if [[ -L "${link_path}" ]]; then
-    # 已存在符号链接，检查是否指向正确位置
-    local current_target=$(readlink "${link_path}")
-    if [[ "${current_target}" == "${target_path}" ]]; then
-      echo_success "Wezterm 配置链接已存在且指向正确位置"
-    else
-      echo_warning "更新 Wezterm 配置链接..."
-      safe_symlink "${target_path}" "${link_path}" || true
-      echo_success "Wezterm 配置链接已更新"
-    fi
-  elif [[ -f "${link_path}" ]]; then
-    # 已存在文件，备份并创建链接
-    echo_warning "发现现有 Wezterm 配置文件，将其备份为 ${link_path}.bak"
-    mv "${link_path}" "${link_path}.bak"
-    safe_symlink "${target_path}" "${link_path}" || true
-    echo_success "已创建 Wezterm 配置链接并备份原有文件"
-  else
-    # 创建新链接
-    safe_symlink "${target_path}" "${link_path}" || true
-    echo_success "Wezterm 配置链接创建成功"
+  if is_dry_run; then
+    echo_detail "[dry-run] 将链接: ${link_path} → ${target_path}"
+    return 0
   fi
+
+  # safe_symlink 统一处理：正确链接跳过、旧文件/错误链接备份重建
+  safe_symlink "${target_path}" "${link_path}"
 
   # 验证链接
   echo_step "验证配置链接..."

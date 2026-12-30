@@ -34,6 +34,10 @@ ensure_vim_installed() {
   fi
 
   echo_warning "Vim 未安装"
+  if is_dry_run; then
+    echo_detail "[dry-run] 将尝试通过系统包管理器安装 Vim"
+    return 0
+  fi
   if command -v brew > /dev/null 2>&1; then
     echo_step "通过 brew 安装 Vim..."
     brew install vim 2>>"${LOG_FILE}" && echo_success "Vim 安装完成"
@@ -72,22 +76,9 @@ create_vimrc_link() {
     return 1
   fi
 
-  if [[ -L "${vimrc_dst}" ]]; then
-    local current_target
-    current_target=$(readlink "${vimrc_dst}")
-    if [[ "${current_target}" == "${vimrc_src}" ]]; then
-      echo_success ".vimrc 链接已存在且指向正确位置"
-      return 0
-    fi
-    echo_warning "更新 .vimrc 链接..."
-    rm -f "${vimrc_dst}"
-  elif [[ -f "${vimrc_dst}" ]]; then
-    echo_warning "发现现有 .vimrc，备份为 .vimrc.bak"
-    mv "${vimrc_dst}" "${vimrc_dst}.bak"
-  fi
-
-  safe_symlink "${vimrc_src}" "${vimrc_dst}" || true
-  echo_success ".vimrc 链接已创建"
+  # safe_symlink 已负责：正确链接跳过、旧文件备份重建、dry-run 只打印
+  safe_symlink "${vimrc_src}" "${vimrc_dst}"
+  echo_success ".vimrc 链接已就绪"
 }
 
 # ======================
@@ -101,6 +92,11 @@ create_nvim_link() {
   fi
 
   echo_step "检测到 NeoVim，生成 init.vim 包装以复用 Vim 配置..."
+
+  if is_dry_run; then
+    echo_detail "[dry-run] 将生成 ${HOME}/.config/nvim/init.vim 包装"
+    return 0
+  fi
 
   local nvim_config_dir="${HOME}/.config/nvim"
   local nvim_init="${nvim_config_dir}/init.vim"
@@ -132,6 +128,11 @@ EOF
 # ======================
 create_cache_dirs() {
   echo_step "创建 Vim 缓存目录..."
+
+  if is_dry_run; then
+    echo_detail "[dry-run] 将创建 ~/.cache/vim/{undo,backup,swap}"
+    return 0
+  fi
 
   mkdir -p "${HOME}/.cache/vim/undo"
   mkdir -p "${HOME}/.cache/vim/backup"
@@ -168,6 +169,11 @@ _download_vim_plug() {
 # ======================
 install_vim_plug() {
   echo_step "检查 vim-plug 插件管理器..."
+
+  if is_dry_run; then
+    echo_detail "[dry-run] 跳过 vim-plug 下载与安装"
+    return 0
+  fi
 
   # --- Vim 路径 ---
   local vim_plug="${HOME}/.vim/autoload/plug.vim"

@@ -15,10 +15,10 @@ LOG_FILE="/tmp/dotfiles_install_$(date +%Y%m%d_%H%M%S).log"
 # shellcheck source=/dev/null
 source "$(dirname "$0")/_common.sh"
 
-# 确定配置目录
-DOTFILES_ROOT="${ZSH_DIR}"
-ZSH_HOME="${DOTFILES_ROOT}"
-PLUGINS_DIR="${DOTFILES_ROOT}/plugins"
+# 本模块配置目录（不复用 DOTFILES_ROOT：它指向仓库根，覆盖后会让
+# lib 的自动加载去 zsh/lib/*.sh 找文件）
+ZSH_HOME="${ZSH_DIR}"
+PLUGINS_DIR="${ZSH_HOME}/plugins"
 
 # ======================
 
@@ -173,21 +173,11 @@ main() {
 
   # 创建 .zshrc 符号链接
   echo_step "配置 .zshrc 符号链接..."
-  if [[ ! -L "${HOME}/.zshrc" ]]; then
-    safe_symlink "${DOTFILES_ROOT}/.zshrc" "${HOME}/.zshrc" || true
-    echo_success "已创建 .zshrc 符号链接"
-  else
-    echo_warning ".zshrc 符号链接已存在"
-  fi
+  safe_symlink "${ZSH_HOME}/.zshrc" "${HOME}/.zshrc"
 
   # 创建 .zshenv 符号链接（用于所有 zsh 会话的环境变量初始化）
   echo_step "配置 .zshenv 符号链接..."
-  if [[ ! -L "${HOME}/.zshenv" ]]; then
-    safe_symlink "${DOTFILES_ROOT}/.zshenv" "${HOME}/.zshenv" || true
-    echo_success "已创建 .zshenv 符号链接"
-  else
-    echo_warning ".zshenv 符号链接已存在"
-  fi
+  safe_symlink "${ZSH_HOME}/.zshenv" "${HOME}/.zshenv"
 
   echo_separator
 

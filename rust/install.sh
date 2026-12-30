@@ -134,13 +134,13 @@ link_configs() {
 
   # cargo config（从模板链接）
   # safe_symlink 自动处理：已存在正确链接→跳过，错误链接/文件→备份重建
-  safe_symlink "${RUST_DIR}/cargo_config.toml.template" "${cargo_dir}/config.toml" 2>/dev/null || true
+  safe_symlink "${RUST_DIR}/cargo_config.toml.template" "${cargo_dir}/config.toml"
 
   # rustfmt 配置（全局）
-  safe_symlink "${RUST_DIR}/rustfmt.toml" "${HOME}/.rustfmt.toml" 2>/dev/null || true
+  safe_symlink "${RUST_DIR}/rustfmt.toml" "${HOME}/.rustfmt.toml"
 
   # clippy 配置（全局）
-  safe_symlink "${RUST_DIR}/clippy.toml" "${HOME}/.clippy.toml" 2>/dev/null || true
+  safe_symlink "${RUST_DIR}/clippy.toml" "${HOME}/.clippy.toml"
 }
 
 # ======================
