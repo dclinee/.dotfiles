@@ -38,8 +38,8 @@ git checkout -b docs/描述性名称   # 文档
 修改代码后，**必须**通过以下验证：
 
 ```bash
-# 静态语法检查（CI 会跑同一套）
-bash tests/test_install.sh static
+# 静态语法检查 + lib 单元测试（CI 会跑同一套）
+make test
 
 # 配置语法验证
 bash validate.sh

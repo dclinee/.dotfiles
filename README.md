@@ -7,7 +7,7 @@
 [![Shell: Zsh 5.9+](https://img.shields.io/badge/Shell-Zsh%205.9%2B-orange.svg)](#)
 [![Code Style: ShellCheck](https://img.shields.io/badge/Code%20Style-ShellCheck-green.svg)](#)
 
-> **A+ 级别 (94/100)** 模块化 Dotfiles 配置框架，支持 Linux/macOS/WSL 三平台，覆盖 Zsh/Vim/Emacs/WezTerm/Tmux 五大编辑器与终端，Python/Rust 两大语言链。
+> **模块化 Dotfiles 配置框架**，支持 Linux/macOS/WSL 三平台，覆盖 Zsh/Vim/Emacs/WezTerm/Tmux 五大编辑器与终端，Python/Rust 两大语言链。
 
 这是一个现代化的 Dotfiles 配置，专注于提供高效、美观且易于维护的 Zsh 开发环境。
 **开箱即用**，让大多数开发者在新机器上几分钟内即可获得完整的开发环境，无需花费大量时间配置。
@@ -361,7 +361,7 @@ ZSH_DEBUG_PLUGINS=1 zsh -c 'exit' 2>&1 | grep "PLUGIN DEBUG"
 │   ├── common.sh           # 核心函数库（体检统计/批量软链/通用工具）
 │   ├── _module_loader.sh   # 模块公共加载器（各模块 _common.sh 只需 1 行）
 │   ├── output.sh           # 统一输出函数（echo_step/echo_success...）
-│   ├── make-output.sh      # Makefile install 输出美化（横幅/进度/汇总表）
+│   ├── make-output.sh      # make install 横幅与步骤输出（供 Makefile 复用）
 │   ├── symlink.sh          # 符号链接安全创建（safe_symlink）
 │   ├── net.sh              # 网络下载 + 三级镜像回退（dotfiles_curl/clone/...）
 │   └── README.md           # 函数库文档
@@ -523,7 +523,7 @@ make update     # 一键更新：git pull + zinit update + brew upgrade
 make backup     # 备份当前配置
 make doctor     # 十模块安装体检（聚合各模块 check.sh，不修改系统）
 make check      # 环境检查（调用 check_env）
-make test       # 运行静态测试
+make test       # 运行静态测试 + lib 单元测试
 make perf       # Zsh 启动性能分析
 make validate   # 验证所有配置文件语法
 make clean      # 清理缓存（zcompdump / brew / zinit）
