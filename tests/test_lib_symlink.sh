@@ -23,6 +23,17 @@ source "${DOTFILES_ROOT}/lib/symlink.sh"
 TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "${TMP_DIR}"' EXIT
 
+# 环境探测：部分 Windows/MSYS 环境把 ln -s 降级为复制，符号链接断言无意义
+probe_src="${TMP_DIR}/probe_src"
+probe_dst="${TMP_DIR}/probe_dst"
+echo "probe" > "${probe_src}"
+ln -s "${probe_src}" "${probe_dst}" 2>/dev/null || true
+if [[ ! -L "${probe_dst}" ]]; then
+  printf "${YELLOW}[SKIP]${RESET} 当前环境不支持符号链接（ln -s 未生成真实链接），跳过测试\n"
+  exit 0
+fi
+rm -f "${probe_dst}"
+
 # 测试 1: 源存在、目标不存在 → 创建链接
 test_symlink_create() {
   local src="${TMP_DIR}/src1.txt"

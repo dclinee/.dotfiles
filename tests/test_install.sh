@@ -67,7 +67,9 @@ assert_contains() {
 
 assert_file_contains() {
   local name="$1" path="$2" pattern="$3"
-  if grep -q -- "$pattern" "$path" 2>/dev/null; then
+  # LC_ALL=C：GNU grep 在部分 UTF-8 locale（含 Git for Windows 的 grep 3.0）
+  # 下无法匹配非 BMP 字符（如 🐍），按字节匹配可消除这类环境误报
+  if LC_ALL=C grep -q -- "$pattern" "$path" 2>/dev/null; then
     assert_pass "$name"
   else
     assert_fail "$name (pattern '$pattern' not found in $path)"
@@ -76,7 +78,7 @@ assert_file_contains() {
 
 assert_file_contains_ere() {
   local name="$1" path="$2" pattern="$3"
-  if grep -qE -- "$pattern" "$path" 2>/dev/null; then
+  if LC_ALL=C grep -qE -- "$pattern" "$path" 2>/dev/null; then
     assert_pass "$name"
   else
     assert_fail "$name (ERE pattern '$pattern' not found in $path)"

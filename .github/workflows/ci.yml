@@ -48,9 +48,12 @@ jobs:
 
       - name: Zsh syntax check
         run: |
-          find . -name "*.zsh" -not -path "./.git/*" -o -name ".zshrc" -o -name ".zshenv" | while read f; do
-            zsh -n "$f" || exit 1
-          done
+          # 用 -prune 排除 .git/node_modules/文档站缓存；-o 必须分组，否则 -not -path 只作用于第一个条件
+          find . \( -path ./.git -o -path ./node_modules -o -path ./docs/.vitepress \) -prune -o \
+            \( -name '*.zsh' -o -name '.zshrc' -o -name '.zshenv' \) -print \
+            | while read -r f; do
+                zsh -n "$f" || exit 1
+              done
 
       - name: Makefile syntax check
         run: make -n help
@@ -100,6 +103,14 @@ jobs:
       - name: Run static tests
         run: ./tests/test_install.sh static
 
+      - name: Run lib unit tests
+        run: |
+          for t in tests/test_lib_common.sh tests/test_lib_symlink.sh tests/test_lib_net.sh; do
+            echo "::group::$t"
+            bash "$t"
+            echo "::endgroup::"
+          done
+
       - name: Module health checks (check.sh)
         run: |
           # check.sh 为运行时状态体检：CI 干净环境缺少 brew/wezterm 等工具属预期，
@@ -133,9 +144,16 @@ jobs:
       - name: Run tests with kcov coverage
         run: |
           mkdir -p coverage
+          # 静态测试 + lib 三个单元测试分别采集，避免覆盖率只反映单一入口
           kcov --include-pattern=.sh,.zsh \
                --exclude-pattern=.git,elpa,~,coverage \
-               coverage ./tests/test_install.sh static 2>&1 || true
+               coverage/static ./tests/test_install.sh static 2>&1 || true
+          for t in tests/test_lib_common.sh tests/test_lib_symlink.sh tests/test_lib_net.sh; do
+            name=$(basename "$t" .sh)
+            kcov --include-pattern=.sh,.zsh \
+                 --exclude-pattern=.git,elpa,~,coverage \
+                 "coverage/${name}" "$t" 2>&1 || true
+          done
 
       - name: Upload coverage report
         uses: actions/upload-artifact@v4
@@ -153,20 +171,21 @@ jobs:
 
       - name: Print coverage summary
         run: |
-          if [[ -f coverage/test_install.sh/kcov-results.json ]]; then
-            python3 -c "
-import json, sys
-with open('coverage/test_install.sh/kcov-results.json') as f:
-    data = json.load(f)
-cov = data.get('percent_covered', 0)
-covered = data.get('covered_lines', 0)
-total = data.get('total_lines', 0)
-print(f'Code Coverage: {cov:.1f}% ({covered}/{total} lines)')
-"
-          else
-            echo "Coverage report generated in coverage/"
-            ls -la coverage/ || true
-          fi
+          python3 - <<'PY'
+import glob, json
+files = sorted(glob.glob('coverage/**/kcov-results.json', recursive=True))
+if not files:
+    print('未生成 kcov 结果，覆盖产物目录：')
+else:
+    for f in files:
+        with open(f) as fh:
+            data = json.load(fh)
+        cov = data.get('percent_covered', 0)
+        covered = data.get('covered_lines', 0)
+        total = data.get('total_lines', 0)
+        print(f'{f}: {cov:.1f}% ({covered}/{total} lines)')
+PY
+          ls -la coverage/ || true
 
   integration-test:
     runs-on: ubuntu-latest
