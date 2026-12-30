@@ -1,0 +1,12 @@
+# 统一使用 LF：Shell / Zsh / hooks 在 CRLF 下无法执行
+* text=auto eol=lf
+
+# 明确标记二进制，避免 diff/行尾归一化误处理
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.woff binary
+*.woff2 binary
