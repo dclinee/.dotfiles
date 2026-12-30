@@ -45,29 +45,8 @@ endef
 install: ## 一键安装所有配置（推荐）
 	@bash -c ' \
 		. "$(CURDIR)/lib/make-output.sh"; \
-		platform=$$(uname -s); \
-		modules="editorconfig git ssh brew zsh vim emacs wezterm python rust tmux pwsh"; \
-		total=12; \
-		make_banner $$total $$platform; \
-		rf=$$(mktemp /tmp/dotfiles_results_XXXXXX); \
-		num=0; \
-		for m in $$modules; do \
-			num=$$((num + 1)); \
-			make_step $$num $$total $$m; \
-			start=$$(date +%s); \
-			if bash "$(CURDIR)/bootstrap.sh" --$$m; then \
-				el=$$(($$(date +%s) - $$start)); \
-				make_ok $$m $$start; \
-				echo "OK|$$m|$$el" >> $$rf; \
-			else \
-				el=$$(($$(date +%s) - $$start)); \
-				make_fail $$m $$start; \
-				echo "FAIL|$$m|$$el" >> $$rf; \
-			fi; \
-		done; \
-		make_summary $$rf $$total; \
-		rm -f $$rf; \
-		printf "\n$${_Y}请执行: source ~/.zshrc 或重启终端$${_X}\n"; \
+		make_banner 12 "$$(uname -s)"; \
+		exec bash "$(CURDIR)/bootstrap.sh" --all; \
 	'
 
 ##@ 安装
@@ -228,8 +207,12 @@ backup: ## 备份当前配置
 
 ##@ 诊断
 
-test: ## 运行静态测试
+test: ## 运行静态测试与 lib 单元测试
 	@bash tests/test_install.sh static
+	@rc=0; for t in tests/test_lib_common.sh tests/test_lib_symlink.sh tests/test_lib_net.sh; do \
+		printf "$(CYAN)→ %s$(RESET)\n" "$$t"; \
+		bash "$$t" || rc=1; \
+	done; exit $$rc
 
 check: ## 快速环境检查
 	@zsh -ic 'check_env' 2>/dev/null || printf "请先安装配置: make install\n"

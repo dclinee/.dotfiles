@@ -44,7 +44,7 @@ set -euo pipefail
 DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DOTFILES_ROOT="${DOTFILES_DIR}"
 LOG_FILE="/tmp/dotfiles_bootstrap_$(date +%Y%m%d_%H%M%S).log"
-ROLLBACK_DIR="${HOME}/.cache/dotfiles_rollback_$(date +%Y%m%d_%H%M%S)"
+ROLLBACK_DIR="${HOME}/.cache/dotfiles_rollback_$(date +%Y%m%d_%H%M%S)_$$"
 ROLLBACK_MANIFEST="${ROLLBACK_DIR}/manifest.txt"
 AUTO_ROLLBACK="${DOTFILES_AUTO_ROLLBACK:-true}"
 
@@ -260,7 +260,9 @@ _run_with_rollback() {
   echo "MODULE_BEGIN|${module_name}" >> "${ROLLBACK_MANIFEST}"
 
   # 2. 执行模块特定的快照（由模块函数自行调用 _snapshot_paths，我们也在此快照常用 HOME 路径）
-  #    注意：完整快照所有 HOME 下的 dotfiles
+  #    只快照「配置文件级」目标：符号链接/单个文件。工具链目录（~/.rustup、~/.cargo、
+  #    ~/.zinit、~/.local/share/nvim、~/.emacs.d 的 elpa 等）动辄数 GB，整目录 cp -a
+  #    会让安装前的快照耗时和磁盘占用远超收益，故不纳入。
   case "$module_name" in
     EditorConfig)   _snapshot_paths "${HOME}/.editorconfig" ;;
     Git)            _snapshot_paths \
@@ -268,32 +270,25 @@ _run_with_rollback() {
                       "${HOME}/.gitignore_global" "${HOME}/.gitattributes" ;;
     SSH)            _snapshot_paths \
                       "${HOME}/.ssh/config" "${HOME}/.ssh/config.local" ;;
-    Brew)           _snapshot_paths \
-                      "${HOME}/.cache/Homebrew" ;;
+    Brew)           _snapshot_paths ;;
     Zsh)            _snapshot_paths \
-                      "${HOME}/.zshrc" "${HOME}/.zshenv" \
-                      "${HOME}/.config/zsh" "${HOME}/.cache/zinit" \
-                      "${HOME}/.zinit" ;;
+                      "${HOME}/.zshrc" "${HOME}/.zshenv" "${HOME}/.zshrc.local" ;;
     Vim)            _snapshot_paths \
-                      "${HOME}/.vimrc" "${HOME}/.vim" "${HOME}/.cache/vim" ;;
+                      "${HOME}/.vimrc" "${HOME}/.config/nvim/init.vim" ;;
     Emacs)          _snapshot_paths \
-                      "${HOME}/.emacs.d" "${HOME}/.config/emacs" \
-                      "${HOME}/.emacs" "${HOME}/.emacs-custom.el" ;;
+                      "${HOME}/.emacs" "${HOME}/.emacs-custom.el" \
+                      "${HOME}/.config/emacs/init.el" "${HOME}/.emacs.d/init.el" ;;
     WezTerm)        _snapshot_paths \
-                      "${HOME}/.wezterm.lua" "${HOME}/.config/wezterm" ;;
+                      "${HOME}/.wezterm.lua" ;;
     Python)         _snapshot_paths \
-                      "${HOME}/.pip/pip.conf" "${HOME}/.pip" \
-                      "${HOME}/.config/uv" "${HOME}/.pythonrc.py" \
-                      "${HOME}/.pythonrc" \
-                      "${HOME}/.cache/dotfiles-py-venv" \
-                      "${HOME}/.venv-dotfiles" \
-                      "${HOME}/.local/share/dotfiles-py-path" ;;
+                      "${HOME}/.pip/pip.conf" \
+                      "${HOME}/.config/uv/uv.toml" \
+                      "${HOME}/.pythonrc.py" "${HOME}/.pythonrc" ;;
     Rust)           _snapshot_paths \
-                      "${HOME}/.cargo/config.toml" "${HOME}/.cargo" \
-                      "${HOME}/.rustup" \
-                      "${HOME}/.config/rustfmt.toml" "${HOME}/.config/clippy.toml" ;;
+                      "${HOME}/.cargo/config.toml" \
+                      "${HOME}/.rustfmt.toml" "${HOME}/.clippy.toml" ;;
     Tmux)           _snapshot_paths \
-                      "${HOME}/.tmux.conf" "${HOME}/.tmux" "${HOME}/.config/tmux" ;;
+                      "${HOME}/.tmux.conf" ;;
   esac
 
   # 3. 执行安装函数
@@ -517,16 +512,11 @@ install_zsh() {
 install_vim() {
   echo_step "安装 Vim 配置..."
 
-  local vimrc_src="${DOTFILES_DIR}/vim/.vimrc"
-  local vimrc_dst="${HOME}/.vimrc"
-
-  # 创建符号链接（safe_symlink 自动处理已存在链接和备份）
-  safe_symlink "${vimrc_src}" "${vimrc_dst}" || true
-
-  # 确保缓存目录存在
-  mkdir -p "${HOME}/.cache/vim/undo" "${HOME}/.cache/vim/backup" "${HOME}/.cache/vim/swap"
-
-  echo_success "Vim 配置安装完成"
+  # 委托模块安装器，避免与 vim/install.sh 逻辑漂移（vim-plug/Neovim 适配等）
+  if ! bash "${DOTFILES_DIR}/vim/install.sh" 2>>"${LOG_FILE}"; then
+    echo_error "Vim 安装脚本失败，请查看日志: ${LOG_FILE}"
+    return 1
+  fi
 }
 
 # ======================
@@ -534,9 +524,10 @@ install_vim() {
 # ======================
 install_emacs() {
   echo_step "安装 Emacs 配置..."
-  bash "${DOTFILES_DIR}/emacs/install.sh" 2>>"${LOG_FILE}" || {
-    echo_warning "Emacs 安装出现错误，请查看日志: ${LOG_FILE}"
-  }
+  if ! bash "${DOTFILES_DIR}/emacs/install.sh" 2>>"${LOG_FILE}"; then
+    echo_error "Emacs 安装失败，请查看日志: ${LOG_FILE}"
+    return 1
+  fi
 }
 
 # ======================
@@ -544,9 +535,10 @@ install_emacs() {
 # ======================
 install_wezterm() {
   echo_step "安装 WezTerm 配置..."
-  bash "${DOTFILES_DIR}/wezterm/install.sh" 2>>"${LOG_FILE}" || {
-    echo_warning "WezTerm 安装出现错误，请查看日志: ${LOG_FILE}"
-  }
+  if ! bash "${DOTFILES_DIR}/wezterm/install.sh" 2>>"${LOG_FILE}"; then
+    echo_error "WezTerm 安装失败，请查看日志: ${LOG_FILE}"
+    return 1
+  fi
 }
 
 # ======================
@@ -602,7 +594,7 @@ install_editorconfig() {
 # 安装 PowerShell 配置（跨平台；无 pwsh 运行时时 install.sh 自行优雅跳过）
 # ======================
 install_pwsh() {
-  bash "${DOTFILES_DIR}/pwsh/install.sh"
+  bash "${DOTFILES_DIR}/pwsh/install.sh" 2>>"${LOG_FILE}"
 }
 
 # ======================
@@ -610,73 +602,76 @@ install_pwsh() {
 # ======================
 final_check() {
   echo_title "安装验证"
+
+  # dry-run 没有实际改动，验证项必然缺失，直接跳过
+  if is_dry_run; then
+    echo_detail "[dry-run] 跳过安装验证（本次未改动任何文件）"
+    return 0
+  fi
+
   local all_good=true
 
+  # 只校验本次被选中的模块，避免 `--vim` 单独安装时误报 Zsh/Git 未链接
+  _check_required() {
+    if [[ -L "$2" ]]; then
+      echo_success "$1 已链接"
+    else
+      echo_error "$1 未链接"
+      all_good=false
+    fi
+  }
+
+  _check_optional() {
+    if [[ -L "$2" ]]; then
+      echo_success "$1 已链接"
+    else
+      echo_warning "$1 未链接（可能未选择安装）"
+    fi
+  }
+
   # 检查 Zsh
-  if [[ -L "${HOME}/.zshrc" ]]; then
-    echo_success "Zsh: .zshrc 已链接"
-  else
-    echo_error "Zsh: .zshrc 未链接"
-    all_good=false
+  if $INSTALL_ALL || $INSTALL_ZSH; then
+    _check_required "Zsh: .zshrc" "${HOME}/.zshrc"
   fi
 
   # 检查 Vim
-  if [[ -L "${HOME}/.vimrc" ]]; then
-    echo_success "Vim: .vimrc 已链接"
-  else
-    echo_error "Vim: .vimrc 未链接"
-    all_good=false
+  if $INSTALL_ALL || $INSTALL_VIM; then
+    _check_required "Vim: .vimrc" "${HOME}/.vimrc"
   fi
 
   # 检查 Emacs
-  if [[ -L "${HOME}/.config/emacs/init.el" ]] || [[ -L "${HOME}/.emacs.d/init.el" ]]; then
-    echo_success "Emacs: init.el 已链接"
-  else
-    echo_warning "Emacs: init.el 未链接（可能未选择安装）"
+  if $INSTALL_ALL || $INSTALL_EMACS; then
+    if [[ -L "${HOME}/.config/emacs/init.el" ]] || [[ -L "${HOME}/.emacs.d/init.el" ]]; then
+      echo_success "Emacs: init.el 已链接"
+    else
+      echo_warning "Emacs: init.el 未链接（可能未选择安装）"
+    fi
   fi
 
   # 检查 Git
-  if [[ -L "${HOME}/.gitconfig" ]]; then
-    echo_success "Git: .gitconfig 已链接"
-  else
-    echo_error "Git: .gitconfig 未链接"
-    all_good=false
-  fi
-
-  if [[ -L "${HOME}/.gitattributes" ]]; then
-    echo_success "Git: .gitattributes 已链接"
-  else
-    echo_warning "Git: .gitattributes 未链接（可选）"
+  if $INSTALL_ALL || $INSTALL_GIT; then
+    _check_required "Git: .gitconfig" "${HOME}/.gitconfig"
+    _check_optional "Git: .gitattributes" "${HOME}/.gitattributes"
   fi
 
   # 检查 Tmux
-  if [[ -L "${HOME}/.tmux.conf" ]]; then
-    echo_success "Tmux: .tmux.conf 已链接"
-  else
-    echo_error "Tmux: .tmux.conf 未链接"
-    all_good=false
+  if $INSTALL_ALL || $INSTALL_TMUX; then
+    _check_required "Tmux: .tmux.conf" "${HOME}/.tmux.conf"
   fi
 
   # 检查 SSH
-  if [[ -L "${HOME}/.ssh/config" ]]; then
-    echo_success "SSH: ~/.ssh/config 已链接"
-  else
-    echo_warning "SSH: ~/.ssh/config 未链接（可能未安装）"
+  if $INSTALL_ALL || $INSTALL_SSH; then
+    _check_optional "SSH: ~/.ssh/config" "${HOME}/.ssh/config"
   fi
 
   # 检查 WezTerm
-  if [[ -L "${HOME}/.wezterm.lua" ]]; then
-    echo_success "WezTerm: .wezterm.lua 已链接"
-  else
-    echo_warning "WezTerm: .wezterm.lua 未链接（可能未安装 WezTerm）"
+  if $INSTALL_ALL || $INSTALL_WEZTERM; then
+    _check_optional "WezTerm: .wezterm.lua" "${HOME}/.wezterm.lua"
   fi
 
   # 检查 EditorConfig
-  if [[ -L "${HOME}/.editorconfig" ]]; then
-    echo_success "EditorConfig: 已链接"
-  else
-    echo_error "EditorConfig: 未链接"
-    all_good=false
+  if $INSTALL_ALL || $INSTALL_EDITORCONFIG; then
+    _check_required "EditorConfig" "${HOME}/.editorconfig"
   fi
 
   echo ""
@@ -738,7 +733,7 @@ main() {
     fi
   fi
 
-  # PowerShell（Linux/macOS 未安装 pwsh 时模块自行跳过；Windows 原生请直接运行 pwsh/install.ps1）
+  # 2. PowerShell（Linux/macOS 未安装 pwsh 时模块自行跳过；Windows 原生请直接运行 pwsh/install.ps1）
   if $INSTALL_ALL || $INSTALL_PWSH; then
     if _run_with_rollback "PowerShell" install_pwsh; then
       COMPLETED_STEPS+=("PowerShell")
@@ -747,7 +742,7 @@ main() {
     fi
   fi
 
-  # 2. Git 配置（早期安装，影响所有后续 git 操作）
+  # 3. Git 配置（早期安装，影响所有后续 git 操作）
   if $INSTALL_ALL || $INSTALL_GIT; then
     if _run_with_rollback "Git" install_git; then
       COMPLETED_STEPS+=("Git")
@@ -756,7 +751,7 @@ main() {
     fi
   fi
 
-  # 3. SSH 配置（早期安装，后续 git 远端操作可走 SSH 通道）
+  # 4. SSH 配置（早期安装，后续 git 远端操作可走 SSH 通道）
   if $INSTALL_ALL || $INSTALL_SSH; then
     if _run_with_rollback "SSH" install_ssh; then
       COMPLETED_STEPS+=("SSH")
@@ -765,7 +760,7 @@ main() {
     fi
   fi
 
-  # 4. Brew（提前安装，后续所有模块可复用）
+  # 5. Brew（提前安装，后续所有模块可复用）
   if $INSTALL_ALL || $INSTALL_BREW; then
     if _run_with_rollback "Brew" install_brew; then
       COMPLETED_STEPS+=("Brew")
@@ -774,7 +769,7 @@ main() {
     fi
   fi
 
-  # 4. Zsh（依赖 Brew 安装 zinit，内部不再执行 brew bundle）
+  # 6. Zsh（依赖 Brew 安装 zinit，内部不再执行 brew bundle）
   if $INSTALL_ALL || $INSTALL_ZSH; then
     if _run_with_rollback "Zsh" install_zsh; then
       COMPLETED_STEPS+=("Zsh")
@@ -783,7 +778,7 @@ main() {
     fi
   fi
 
-  # 5. Vim（依赖 EditorConfig + 核心工具就绪）
+  # 7. Vim（依赖 EditorConfig + 核心工具就绪）
   if $INSTALL_ALL || $INSTALL_VIM; then
     if _run_with_rollback "Vim" install_vim; then
       COMPLETED_STEPS+=("Vim")
@@ -792,7 +787,7 @@ main() {
     fi
   fi
 
-  # 7. Emacs（依赖 EditorConfig + 核心工具就绪）
+  # 8. Emacs（依赖 EditorConfig + 核心工具就绪）
   if $INSTALL_ALL || $INSTALL_EMACS; then
     if _run_with_rollback "Emacs" install_emacs; then
       COMPLETED_STEPS+=("Emacs")
@@ -801,7 +796,7 @@ main() {
     fi
   fi
 
-  # 7. WezTerm（核心工具就绪后即可安装）
+  # 9. WezTerm（核心工具就绪后即可安装）
   if $INSTALL_ALL || $INSTALL_WEZTERM; then
     if _run_with_rollback "WezTerm" install_wezterm; then
       COMPLETED_STEPS+=("WezTerm")
@@ -810,7 +805,7 @@ main() {
     fi
   fi
 
-  # 8. Python（依赖 Brew 包管理器）
+  # 10. Python（依赖 Brew 包管理器）
   if $INSTALL_ALL || $INSTALL_PYTHON; then
     if _run_with_rollback "Python" install_python; then
       COMPLETED_STEPS+=("Python")
@@ -819,7 +814,7 @@ main() {
     fi
   fi
 
-  # 10. Rust（依赖 Brew 包管理器）
+  # 11. Rust（依赖 Brew 包管理器）
   if $INSTALL_ALL || $INSTALL_RUST; then
     if _run_with_rollback "Rust" install_rust; then
       COMPLETED_STEPS+=("Rust")
@@ -828,7 +823,7 @@ main() {
     fi
   fi
 
-  # 10. Tmux（依赖 Brew + Git）
+  # 12. Tmux（依赖 Brew + Git）
   if $INSTALL_ALL || $INSTALL_TMUX; then
     if _run_with_rollback "Tmux" install_tmux; then
       COMPLETED_STEPS+=("Tmux")
