@@ -66,15 +66,6 @@ _net_build_urls() {
 }
 
 # ======================
-# curl 超时参数
-# ======================
-_net_curl_timeout_args() {
-  local connect_timeout="${DOTFILES_CURL_CONNECT_TIMEOUT:-15}"
-  local max_time="${DOTFILES_CURL_MAX_TIME:-60}"
-  printf -- '--connect-timeout %s --max-time %s' "${connect_timeout}" "${max_time}"
-}
-
-# ======================
 # dotfiles_curl — 带镜像回退的 curl
 # ======================
 #
@@ -92,13 +83,12 @@ dotfiles_curl() {
   local max_time="${DOTFILES_CURL_MAX_TIME:-60}"
   local timeout_args=(--connect-timeout "${connect_timeout}" --max-time "${max_time}")
 
-  local try_url rc
+  local try_url
   while IFS= read -r try_url; do
     [[ -z "${try_url}" ]] && continue
     if curl -fsSL "${timeout_args[@]}" "${try_url}" "$@" 2>/dev/null; then
       return 0
     fi
-    rc=$?
   done < <(_net_build_urls "${url}")
 
   echo_warning "所有源均下载失败: ${url}"
