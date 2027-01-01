@@ -226,29 +226,32 @@ alias bbl='brew bundle list'    # 列出 Brewfile 中的包
 alias bbv='brew bundle --verbose' # 详细输出
 
 # Emacs 相关
+# 真实二进制（绕过下面那个同名 emacs() 函数）
+EMACS_BIN="/opt/homebrew/bin/emacs"
+
 # Emacs Daemon 核心别名
-alias es="emacs --daemon"
+alias es="command emacs --daemon"
 alias ekill="emacsclient -e '(kill-emacs)'"
 alias erestart="ekill && sleep 0.3 && es"
 
 # GUI 客户端（日常主力）
-alias e="emacsclient -c -n -a emacs"
+alias e="emacsclient -c -n -a $EMACS_BIN"
 alias ec="$e"
 alias emg="$e"
 
 # 终端内客户端（git/ssh服务器）
-alias et="emacsclient -t -a emacs"
+alias et="emacsclient -t -a $EMACS_BIN"
 alias emt="$et"
 
 # 独立进程（干净环境调试）
-alias en="emacs -nw"
-alias emnew="emacs"
-alias emmini="emacs -q -nw"
+alias en="command emacs -nw"
+alias emnew="command emacs"
+alias emmini="command emacs -q -nw"
 
 # 配置快捷入口（适配你的dotfiles）
-alias eminit="et ~/.config/emacs/init.el"
-alias emearly="et ~/.config/emacs/early-init.el"
-alias emlisp="et ~/.config/emacs/lisp/"
+alias eminit="et ~/.dotfiles/emacs/init.el"
+alias emearly="et ~/.dotfiles/emacs/early-init.el"
+alias emlisp="et ~/.dotfiles/emacs/lisp/"
 alias eminstall="et ~/.dotfiles/emacs/install.sh"
 alias emlog="less /tmp/dotfiles_emacs_install_*.log"
 
@@ -257,11 +260,15 @@ export EDITOR="$et"
 export VISUAL="$e"
 
 # 智能替换原生emacs命令
+# 规则：带选项（-nw / --batch / --version / -q / --daemon ...）一律交给真实二进制，
+#       只有"emacs 文件..."这种裸调用才转发给 emacsclient 复用已有窗口。
 emacs() {
-  if [[ -n "$DISPLAY" || "$TERM_PROGRAM" =~ "iTerm|WezTerm|Terminal" ]]; then
-    emacsclient -c -n -a emacs "$@"
+  if [[ "$1" == -* ]]; then
+    command /opt/homebrew/bin/emacs "$@"
+  elif [[ -n "$DISPLAY" || "$TERM_PROGRAM" =~ "iTerm|WezTerm|Terminal" ]]; then
+    emacsclient -c -n -a /opt/homebrew/bin/emacs "$@"
   else
-    emacsclient -t -a emacs "$@"
+    emacsclient -t -a /opt/homebrew/bin/emacs "$@"
   fi
 }
 
