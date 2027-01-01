@@ -349,6 +349,72 @@ PSSYNTAX_EOF
   return 0
 }
 
+# 门禁自检：GitHub Actions 工作流可解析 + Makefile 所有 target 可展开
+# 背景：ci.yml 曾因 run 块标量缩进错误导致整个 workflow 无法解析，
+#       而此前没有任何环节校验门禁自身，CI 静默失效了很久。
+validate_quality_gates() {
+  local rc=0
+  local wf
+
+  # 1. 工作流 YAML 解析（ruby 优先，回退 PyYAML）
+  log INFO "验证 GitHub Actions 工作流..."
+  local -a wf_files=()
+  for wf in "${DOTFILES_ROOT}"/.github/workflows/*.yml; do
+    [[ -f "${wf}" ]] && wf_files+=("${wf}")
+  done
+
+  if [[ ${#wf_files[@]} -eq 0 ]]; then
+    log WARN "未找到 .github/workflows/*.yml，跳过"
+  elif command -v ruby > /dev/null 2>&1; then
+    for wf in "${wf_files[@]}"; do
+      if ! ruby -ryaml -e 'YAML.load_file(ARGV[0])' "${wf}" 2>/dev/null; then
+        log ERROR "$(basename "${wf}") YAML 解析失败（GitHub Actions 会整体拒绝该工作流）"
+        rc=1
+      fi
+    done
+    [[ $rc -eq 0 ]] && log SUCCESS "工作流 YAML 解析通过（${#wf_files[@]} 个文件）"
+  elif command -v python3 > /dev/null 2>&1 && python3 -c 'import yaml' 2>/dev/null; then
+    for wf in "${wf_files[@]}"; do
+      if ! python3 -c 'import sys, yaml; yaml.safe_load(open(sys.argv[1]))' "${wf}" 2>/dev/null; then
+        log ERROR "$(basename "${wf}") YAML 解析失败（GitHub Actions 会整体拒绝该工作流）"
+        rc=1
+      fi
+    done
+    [[ $rc -eq 0 ]] && log SUCCESS "工作流 YAML 解析通过（${#wf_files[@]} 个文件）"
+  else
+    log WARN "缺少 ruby 或 PyYAML，跳过工作流 YAML 校验"
+  fi
+
+  # 2. Makefile 所有 .PHONY target 都能被 make 解析（-n 空跑，不执行）
+  log INFO "验证 Makefile target..."
+  if ! command -v make > /dev/null 2>&1; then
+    log WARN "make 不可用，跳过 Makefile target 校验"
+  else
+    local targets
+    local bad_targets=0
+    targets=$(sed -n 's/^\.PHONY: *//p' "${DOTFILES_ROOT}/Makefile" | tr ' ' '\n' | sort -u)
+    if [[ -z "${targets}" ]]; then
+      log ERROR "无法从 Makefile 解析 .PHONY 目标列表"
+      rc=1
+    else
+      for t in ${targets}; do
+        [[ -z "${t}" ]] && continue
+        if ! make -C "${DOTFILES_ROOT}" -n "${t}" > /dev/null 2>&1; then
+          log ERROR "make -n ${t} 解析失败"
+          bad_targets=$((bad_targets + 1))
+        fi
+      done
+      if [[ ${bad_targets} -eq 0 ]]; then
+        log SUCCESS "Makefile target 全部可解析（$(echo "${targets}" | wc -l | tr -d ' ') 个）"
+      else
+        rc=1
+      fi
+    fi
+  fi
+
+  return $rc
+}
+
 # 主函数
 main() {
   log INFO "初始化测试环境..."
@@ -359,6 +425,9 @@ main() {
     simulate_install
     exit 0
   fi
+
+  # 门禁自检：工作流与 Makefile 是否可解析
+  validate_quality_gates || exit 1
 
   # 验证功能
   validate_functionality

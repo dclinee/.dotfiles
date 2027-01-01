@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# pre-commit: 检查尾随空格和行尾
+# pre-commit: 检查尾随空格、行尾与疑似凭据
 set -euo pipefail
 
 if git rev-parse --verify HEAD >/dev/null 2>&1; then
@@ -30,6 +30,43 @@ if [[ -n "$crlf_files" ]]; then
   echo "❌ 以下文件包含 CRLF 行尾:"
   echo "$crlf_files"
   echo "请运行: dos2unix <file> 或修改 .gitattributes"
+  exit 1
+fi
+
+# 检查疑似凭据（只扫本次新增行，避免历史内容与示例误报）
+# 覆盖常见 token 前缀与私钥头；xxxx/example/dummy 之类占位符不计为命中
+_placeholder_re='x{4,}|example|placeholder|dummy|redacted|your[_-]|<[a-z_]+>|\*\*\*'
+secret_hits=$(
+  git diff --cached -U0 --diff-filter=AM "$against" \
+    | awk '
+        /^\+\+\+ b\// { file = substr($0, 7); next }
+        /^\+/ && !/^\+\+\+/ {
+          line = substr($0, 2)
+          if (line ~ /sk-[A-Za-z0-9]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----/) {
+            print file ": " line
+          }
+        }
+      ' \
+    | grep -Eiv "$_placeholder_re" \
+    || true
+)
+if [[ -n "$secret_hits" ]]; then
+  printf '❌ 暂存区含疑似凭据（已阻断提交）:\n'
+  printf '%s\n' "$secret_hits"
+  printf '   真实密钥请改走环境变量或 ~/.zshrc.local；确认误报可 git commit --no-verify\n'
+  exit 1
+fi
+
+# 检查高敏感文件名（模板/示例文件放行）
+secret_files=$(
+  printf '%s\n' "$files" \
+    | grep -Ei '(^|/)\.env($|\.)|(^|/)id_(rsa|ed25519|ecdsa)$|\.(pem|key|p12|pfx)$' \
+    | grep -Eiv '\.(example|template|sample|md)$' \
+    || true
+)
+if [[ -n "$secret_files" ]]; then
+  printf '❌ 以下高敏感文件不应入库:\n'
+  printf '%s\n' "$secret_files"
   exit 1
 fi
 

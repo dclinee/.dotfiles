@@ -774,6 +774,19 @@ test_module_check_coverage() {
     "$DOTFILES_ROOT/.github/workflows/ci.yml" "tests/test_lib_common.sh"
 }
 
+test_quality_gates() {
+  log_info "测试: 门禁自检与凭据扫描"
+
+  assert_file_contains "validate.sh 含门禁自检函数" \
+    "$DOTFILES_ROOT/validate.sh" "validate_quality_gates"
+  assert_file_contains "validate.sh 校验工作流 YAML" \
+    "$DOTFILES_ROOT/validate.sh" "YAML.load_file"
+  assert_file_contains "pre-commit 扫描私钥头" \
+    "$DOTFILES_ROOT/git/hooks/pre-commit" "BEGIN \[A-Z \]\*PRIVATE KEY"
+  assert_file_contains "pre-commit 有占位符白名单" \
+    "$DOTFILES_ROOT/git/hooks/pre-commit" "_placeholder_re"
+}
+
 test_performance_script() {
   log_info "测试: profile_performance.sh"
   local perf_file="$DOTFILES_ROOT/zsh/profile_performance.sh"
@@ -940,6 +953,7 @@ run_all_tests() {
   test_platform_files
   test_pwsh_module
   test_module_check_coverage
+  test_quality_gates
   test_performance_script
   test_plugin_order
   test_plugin_find_fallback
