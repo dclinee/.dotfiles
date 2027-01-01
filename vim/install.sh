@@ -104,7 +104,9 @@ create_nvim_link() {
 
   local nvim_config_dir="${HOME}/.config/nvim"
   local nvim_init="${nvim_config_dir}/init.vim"
-  local vimrc_src="${VIM_DIR}/.vimrc"
+  local vim_dir_vim
+  # Vim 单引号字符串里的 ' 需要写成 ''，避免路径含引号时生成非法脚本
+  vim_dir_vim=$(printf '%s' "${VIM_DIR}" | sed "s/'/''/g")
 
   mkdir -p "${nvim_config_dir}"
 
@@ -116,11 +118,12 @@ create_nvim_link() {
     mv "${nvim_init}" "${nvim_init}.bak"
   fi
 
-  # 路径在 Vim 脚本侧用 expand('~')/fnameescape() 求值，确保空格/特殊字符安全，不依赖 bash 引号
-  cat > "${nvim_init}" <<'EOF'
+  # 路径由 VIM_DIR 在生成时注入（非硬编码 ~/.dotfiles）；
+  # 脚本内用 fnameescape() 求值，确保空格/特殊字符安全，不依赖 bash 引号
+  cat > "${nvim_init}" <<EOF
 " NeoVim 入口：复用 dotfiles Vim 配置
 " 兼容性处理：NeoVim 默认 nocompatible
-let s:dotfiles_vim = expand('~/.dotfiles/vim')
+let s:dotfiles_vim = '${vim_dir_vim}'
 execute 'set runtimepath^=' . fnameescape(s:dotfiles_vim)
 execute 'source ' . fnameescape(s:dotfiles_vim . '/.vimrc')
 EOF

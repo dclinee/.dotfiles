@@ -113,8 +113,8 @@ nnoremap <Leader>t :TagbarToggle<CR>
 " Vim 9 不支持 \ 行续，全部写在一行内
 let g:coc_global_extensions = split('coc-json coc-pyright coc-java coc-html coc-css coc-tsserver coc-vimlsp coc-go coc-rust-analyzer coc-snippets coc-markdownlint coc-prettier coc-yaml coc-toml coc-sh coc-docker coc-terraform coc-lua coc-spell-checker', ' ')
 
-" 首次启动自动安装缺失的 coc 扩展（仅执行一次）
-" 使用持久化标记文件避免重复触发；标记在安装函数末尾写入，首次失败后下次仍会重试
+" 首次启动自动安装缺失的 coc 扩展
+" 标记文件只在「缺失列表为空」时写入，所以安装未完成/失败时下次启动仍会重试
 let s:coc_install_flag = expand('~/.cache/vim/.coc_extensions_installed')
 if !filereadable(s:coc_install_flag) && exists(':CocInstall')
   autocmd VimEnter * call timer_start(2000, {-> s:CocInstallExtensions()})
@@ -130,14 +130,16 @@ function! s:CocInstallExtensions() abort
       call add(l:missing, l:ext)
     endif
   endfor
-  if !empty(l:missing)
-    echohl WarningMsg
-    echom '[dotfiles] 正在安装 coc 扩展: ' . join(l:missing, ' ')
-    echohl None
-    execute 'CocInstall ' . join(l:missing, ' ')
+  if empty(l:missing)
+    " 全部就位才写标记：避免后续每次启动都扫描 node_modules
+    call writefile(['done'], s:coc_install_flag)
+    return
   endif
-  " 不管是否有缺失，最后写标记：避免每次启动都扫描 node_modules
-  call writefile(['done'], s:coc_install_flag)
+  echohl WarningMsg
+  echom '[dotfiles] 正在安装 coc 扩展: ' . join(l:missing, ' ')
+  echohl None
+  execute 'CocInstall ' . join(l:missing, ' ')
+  " CocInstall 是异步的，此处不写标记：装齐后下次启动再写，失败可重试
 endfunction
 
 " Airline 配置（Tokyo Night 风格）
@@ -189,10 +191,10 @@ let g:NERDCommentEmptyLines = 1
 let g:NERDTrimTrailingWhitespace = 1
 
 " FZF 配置
-nnoremap <Leader>ff :Files<CR>
+" 注意：<leader>ff（文件搜索）与全文搜索由 core/01_keybindings.vim 统一定义。
+" plugins.vim 先于 core 加载，在此重复定义只会被 core 覆盖成死映射。
 nnoremap <Leader>fg :GFiles<CR>
 nnoremap <Leader>fb :Buffers<CR>
-nnoremap <Leader>fs :Rg<CR>
 
 " ===================================
 "  vim-which-key：Spacemacs 风格分组提示（仅 Vim 端生效；Neovim 使用 folke/which-key.nvim）

@@ -6,15 +6,21 @@
 " 这是 LazyVim 风格的设置
 set cmdheight=2
 
-" 基础配置目录
-let g:dotfiles_vim_dir = expand('~/.dotfiles/vim')
+" 基础配置目录：按本文件真实位置（软链解析后）推导，避免硬编码家目录布局；
+" 若 .vimrc 不是软链（例如被手工复制），回退到默认仓库位置
+let g:dotfiles_vim_dir = fnamemodify(resolve(expand('<sfile>:p')), ':h')
+if !isdirectory(g:dotfiles_vim_dir . '/core')
+  let g:dotfiles_vim_dir = expand('~/.dotfiles/vim')
+endif
 
-" 将 dotfiles/vim 加入 runtimepath，使 ftplugin/after 等子目录生效
-let &runtimepath = g:dotfiles_vim_dir . ',' . &runtimepath
+" 将 dotfiles/vim 与其 after/ 加入 runtimepath：
+" - 前者让 ftplugin/ 等子目录生效
+" - 后者置于 rtp 末尾，保证 after/ftplugin 能覆盖系统自带的同名 ftplugin
+let &runtimepath = g:dotfiles_vim_dir . ',' . &runtimepath . ',' . g:dotfiles_vim_dir . '/after'
 
 " 先加载插件配置（确保插件在核心配置之前加载）
 if filereadable(g:dotfiles_vim_dir . '/plugins/plugins.vim')
-  source ~/.dotfiles/vim/plugins/plugins.vim
+  execute 'source ' . fnameescape(g:dotfiles_vim_dir . '/plugins/plugins.vim')
 endif
 
 " 加载核心配置
@@ -24,17 +30,14 @@ endfor
 
 " 加载平台特定配置
 if has('macunix')
-  if filereadable(g:dotfiles_vim_dir . '/platform/macos.vim')
-    source ~/.dotfiles/vim/platform/macos.vim
-  endif
+  let s:platform_file = 'macos.vim'
 elseif has('win32')
-  if filereadable(g:dotfiles_vim_dir . '/platform/windows.vim')
-    source ~/.dotfiles/vim/platform/windows.vim
-  endif
+  let s:platform_file = 'windows.vim'
 else
-  if filereadable(g:dotfiles_vim_dir . '/platform/linux.vim')
-    source ~/.dotfiles/vim/platform/linux.vim
-  endif
+  let s:platform_file = 'linux.vim'
+endif
+if filereadable(g:dotfiles_vim_dir . '/platform/' . s:platform_file)
+  execute 'source ' . fnameescape(g:dotfiles_vim_dir . '/platform/' . s:platform_file)
 endif
 
 " ===================================

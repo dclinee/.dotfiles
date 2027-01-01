@@ -11,7 +11,7 @@
 | **可一键关闭** | 在 `~/.vimrc.local` 中 `let g:dotfiles_enable_lua_modules = 0` 即完全禁用，退回到纯 Vimscript 行为 |
 | **Vim 安全** | 仅当 `has('nvim')` 为真时加载，Vim 用户启动不会报错 |
 | **LazyVim 目录约定** | `config/` 分 options / keymaps / autocmds；`plugins/` 按关注点分 editor / ui / coding / lsp；`user/` 个人扩展不入库 |
-| **LazyVim 映射分组** | `<leader>f` 查找 / `<leader>g` Git / `<leader>s` 窗口 / `<leader>b` 缓冲区 / `<leader>u` UI / `<leader><tab>` 标签页 |
+| **LazyVim 映射分组** | `<leader>f` 文件 / `<leader>s` 搜索 / `<leader>g` Git+Goto / `<leader>b` 缓冲区 / `<leader>w` 窗口 / `<leader>t` 切换 / `<leader>T`·`<leader><tab>` 标签页 |
 | **可切换插件管理** | 默认继续用现有 `vim-plug`；显式设置 `g:dotfiles_use_lazy_nvim = 1` 可切到 `lazy.nvim`，plugins/*.lua 按 LazyVim 规范自动加载 |
 | **LSP 双通道** | 默认 `coc.nvim`（与现有一致）；设置 `g:dotfiles_lsp_provider = 'nvim'` 可切到 `nvim-lspconfig + nvim-cmp` |
 | **国内镜像一致** | lazy.nvim bootstrap、registry 等镜像策略与项目约定（NO_MIRROR 开关 + 多级降级）完全一致 |
@@ -57,21 +57,28 @@ vim/
 
 ## 键位映射速查（LazyVim 分组规范）
 
+Leader 为 `<Space>`，本地 Leader 为 `,`。括号内为 4 周兼容期的旧键位
+（`g:dotfiles_spacemacs_compat = 0` 可移除）；下表第二列为组前缀，其余列省略该前缀。
+
 | 组 | 前缀 | 常用映射 |
 |----|------|----------|
-| **Save/Quit** | 全局 | `<C-s>` 保存 · `<Esc>` 清 hlsearch |
-| **Window** | `<leader>w` | `wv` 竖分 / `wh` 横分 / `we` 均分 / `wc` 关 / `wo` 留一 |
-| **Tab** | `<leader><tab>` | `<tab>` 新建 / `n` 下一个 / `p` 上一个 / `c` 关 / `o` 留一 |
-| **Buffer** | `<leader>b` | `bb` 上一个 / `bd` 删除 / `bn` 下一个 / `bp` 上一个 |
-| **Diagnostics** | 全局 | `]d` 下一个 / `[d` 上一个 / `<leader>cd` 当前行浮窗 |
-| **LSP** | 全局 | `gd` / `gD` / `gi` / `gr` / `K` 悬停 / `<leader>rn` 重命名 / `<leader>ca` 代码动作 / `<leader>cf` 格式化 |
-| **UI** | `<leader>u` | `us` spell / `uw` wrap / `un` number |
-| **FZF** | `<leader>f` | `ff` Files / `fg` GFiles / `fb` Buffers / `fs` Rg / `fl` Lines |
+| **Save/Quit** | 全局 / `<leader>q` | `<C-s>` 保存¹ · `<Esc>` 清 hlsearch¹ · `qq` 全退 / `qw` 保存退出 |
+| **Window** | `<leader>w` | `wv` 竖分 / `wh` 横分 / `we` 均分 / `wc` 关 / `wo` 留一（兼容 `sv/sh/so`） |
+| **Tab** | `<leader>T` / `<leader><tab>` | `Tn` 新建 / `Tc` 关 / `To` 留一 / `Tl` 下一个 / `Th` 上一个（兼容 `tc/to/tl`） |
+| **Buffer** | `<leader>b` | `bb` 上一个 / `bd` 删除 / `bn` 下一个 / `bp` 上一个 / `bl` 列表 |
+| **Diagnostics** | 全局 / `<leader>c` | `]d` 下一个¹ / `[d` 上一个¹ / `c]`·`c[` 同上 / `cd` 当前行浮窗 |
+| **LSP** | 全局 / `<leader>g` | `K` 悬停 / `gd`·`gD`·`gi`·`gt`·`gr` 跳转 / `<leader>cr` 重命名（兼容 `rn`）/ `ca` 代码动作 / `cf` 格式化¹ |
+| **Toggle** | `<leader>t` | `tn` 行号 / `ts` spell / `tw` wrap / `th` hlsearch / `ti` ignorecase / `tp` paste / `tz` fold（兼容 `us/uw/un`） |
+| **FZF** | `<leader>f` / `<leader>s` | `ff` 文件（fzf 或 `:find`）/ `fg` GFiles / `fb` Buffers / `sg` 全文搜索（`:Rg` 或 vimgrep） |
 | **Git** | `<leader>g` | `gs` status / `gc` commit / `gb` blame / `gp` push / `gl` log |
 | **Undotree** | `<leader>u` | 切换 |
-| **NERDTree** | `<leader>e` / `n` | 切换；`E` 定位当前文件 |
+| **NERDTree** | `<leader>n` / `<leader>p` | `n`·`pt` 切换；`fo` 定位当前文件 |
 
-更多映射细节见 [config/keymaps.lua](lua/dotfiles_modules/config/keymaps.lua)。
+¹ 仅 Neovim Lua 层（`config/keymaps.lua`）提供；Vim 端清搜索高亮用 `<leader>sc`，
+诊断跳转用 `<leader>c]` / `<leader>c[`。
+
+更多映射细节见 [config/keymaps.lua](lua/dotfiles_modules/config/keymaps.lua) 与
+[core/01_keybindings.vim](core/01_keybindings.vim)。
 
 ## 如何切换到 lazy.nvim 插件管理
 

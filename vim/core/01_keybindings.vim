@@ -38,7 +38,12 @@ endif
 " =====================
 "  1. 文件（<leader>f 组）
 " =====================
-nnoremap <silent> <leader>ff :find <C-z>
+" 文件搜索：fzf.vim 可用时用 :Files，未安装时回退原生 :find 补全
+if exists(':Files') == 2
+  nnoremap <silent> <leader>ff :Files<CR>
+else
+  nnoremap <silent> <leader>ff :find <C-z>
+endif
 nnoremap <silent> <leader>fr :browse oldfiles<CR>
 nnoremap <silent> <leader>fs :w<CR>
 nnoremap <silent> <leader>fS :wa<CR>
@@ -79,11 +84,11 @@ nnoremap <C-Up>    :resize +2<CR>
 nnoremap <C-Down>  :resize -2<CR>
 nnoremap <C-Left>  :vertical resize -2<CR>
 nnoremap <C-Right> :vertical resize +2<CR>
-" 4 周兼容：原 <leader>sv/sh/sc/so
+" 4 周兼容：原 <leader>sv/sh/so
+" <leader>sc 不再兼容：与下方「清搜索高亮」同名冲突，关闭窗口请用 <leader>wc
 if g:dotfiles_spacemacs_compat
   nnoremap <silent> <leader>sv :vsplit<CR>
   nnoremap <silent> <leader>sh :split<CR>
-  nnoremap <silent> <leader>sc :close<CR>
   nnoremap <silent> <leader>so :only<CR>
 endif
 
@@ -112,13 +117,13 @@ nnoremap <silent> <leader><tab>c     :tabclose<CR>
 nnoremap <silent> <leader><tab>o     :tabonly<CR>
 nnoremap <silent> <S-l> :tabnext<CR>
 nnoremap <silent> <S-h> :tabprevious<CR>
-" 4 周兼容：原 <leader>tn/tc/to/tl/th
+" 4 周兼容：原 <leader>tc/to/tl
+" <leader>tn 与 <leader>th 不再兼容：分别被下方 toggle 行号 / toggle hlsearch 占用，
+" 标签页请用 <leader>T* 或 <leader><tab>*
 if g:dotfiles_spacemacs_compat
-  nnoremap <silent> <leader>tn :tabnew<CR>
   nnoremap <silent> <leader>tc :tabclose<CR>
   nnoremap <silent> <leader>to :tabonly<CR>
   nnoremap <silent> <leader>tl :tabnext<CR>
-  nnoremap <silent> <leader>th :tabprevious<CR>
 endif
 
 " =====================
@@ -144,7 +149,13 @@ endif
 "  6. 搜索（<leader>s 组）
 " =====================
 nnoremap <silent> <leader>sb :exec 'noautocmd vimgrep /' . input('Search in buffer: ') . '/j %' \| cwindow<CR>
-nnoremap <silent> <leader>sg :exec 'noautocmd vimgrep /' . input('Grep pattern: ') . '/j **/*' \| cwindow<CR>
+" 全文搜索：优先 fzf.vim 的 :Rg（需 ripgrep），否则回退 vimgrep
+" 原 plugins.vim 的 <leader>fs=:Rg 曾被本文件 <leader>fs=保存 覆盖，现统一到本键位
+if exists(':Rg') == 2 && executable('rg')
+  nnoremap <silent> <leader>sg :Rg<CR>
+else
+  nnoremap <silent> <leader>sg :exec 'noautocmd vimgrep /' . input('Grep pattern: ') . '/j **/*' \| cwindow<CR>
+endif
 nnoremap <silent> <leader>s* :noautocmd vimgrep /\<<C-r><C-w>\>/j **/* \| cwindow<CR>
 nnoremap <silent> <leader>sS :%s//gc<Left><Left><Left>
 nnoremap <silent> <leader>sc :nohlsearch<CR>

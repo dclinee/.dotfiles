@@ -87,9 +87,9 @@ map('n', '<C-Down>',  '<cmd>resize -2<cr>',          { desc = 'Decrease window h
 map('n', '<C-Left>',  '<cmd>vertical resize -2<cr>', { desc = 'Decrease window width' })
 map('n', '<C-Right>', '<cmd>vertical resize +2<cr>', { desc = 'Increase window width' })
 if compat then
+  -- <leader>sc 不再兼容：与下方「清搜索高亮」同名冲突，关闭窗口请用 <leader>wc
   map('n', '<leader>sv', '<C-w>v', { desc = '[compat] Split vertically' })
   map('n', '<leader>sh', '<C-w>s', { desc = '[compat] Split horizontally' })
-  map('n', '<leader>sc', '<C-w>c', { desc = '[compat] Close window' })
   map('n', '<leader>so', '<C-w>o', { desc = '[compat] Close other windows' })
 end
 
@@ -120,11 +120,11 @@ map('n', '<leader><tab>o',     '<cmd>tabonly<cr>',    { desc = 'Close other tabs
 map('n', '<S-l>',              '<cmd>tabnext<cr>',    { desc = 'Next tab' })
 map('n', '<S-h>',              '<cmd>tabprevious<cr>',{ desc = 'Prev tab' })
 if compat then
-  map('n', '<leader>tn', '<cmd>tabnew<cr>',     { desc = '[compat] New tab' })
+  -- <leader>tn 与 <leader>th 不再兼容：分别被下方 toggle 行号 / toggle hlsearch 占用，
+  -- 标签页请用 <leader>T* 或 <leader><tab>*
   map('n', '<leader>tc', '<cmd>tabclose<cr>',   { desc = '[compat] Close tab' })
   map('n', '<leader>to', '<cmd>tabonly<cr>',    { desc = '[compat] Close other tabs' })
   map('n', '<leader>tl', '<cmd>tabnext<cr>',    { desc = '[compat] Next tab' })
-  map('n', '<leader>th', '<cmd>tabprevious<cr>',{ desc = '[compat] Prev tab' })
 end
 
 -- =========================================

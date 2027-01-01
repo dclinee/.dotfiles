@@ -44,11 +44,13 @@ return {
                 table.insert(missing, e)
               end
             end
-            if #missing > 0 then
-              vim.notify('[dotfiles] installing coc: ' .. table.concat(missing, ' '))
-              vim.cmd('CocInstall ' .. table.concat(missing, ' '))
+            if #missing == 0 then
+              -- 全部就位才写标记；CocInstall 是异步的，装齐后下次启动再写（失败可重试）
+              vim.fn.writefile({ 'done' }, flag)
+              return
             end
-            vim.fn.writefile({ 'done' }, flag)
+            vim.notify('[dotfiles] installing coc: ' .. table.concat(missing, ' '))
+            vim.cmd('CocInstall ' .. table.concat(missing, ' '))
           end,
         })
       end

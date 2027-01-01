@@ -28,7 +28,10 @@ vim/
 │   ├── javascript.vim    # JS/TS (2 空格缩进)
 │   ├── go.vim            # Go (tabs + 4 空格显示宽)
 │   ├── rust.vim          # Rust (4 空格缩进)
+│   ├── yaml.vim          # YAML (2 空格缩进)
 │   └── make.vim          # Makefile (tabs)
+├── after/ftplugin/       # 最后加载，用于覆盖系统自带 ftplugin
+│   └── markdown.vim      # Markdown (2 空格 + 80 列折行)
 ├── platform/             # 平台特定配置
 │   ├── linux.vim         # Linux 专属（剪贴板、字体）
 │   ├── macos.vim         # macOS 专属（剪贴板：macos_clipboard）
@@ -61,6 +64,10 @@ vim/
 | YAML | 空格 | 2 |
 | Markdown | 空格 | 2 |
 
+> 上表由 `ftplugin/*.vim` 实现（python / javascript / go / rust / make / yaml）；
+> markdown 放在 `after/ftplugin/`（系统自带的 markdown ftplugin 会把 shiftwidth 设回 4）。
+> 未单列的类型沿用全局默认（4 空格 + `expandtab`，`textwidth=0` 不硬换行）。
+
 ## 核心特性
 
 ### 📦 插件管理（vim-plug）
@@ -82,22 +89,24 @@ call plug#end()
 
 ### ⌨️ 快捷键
 
+Leader 是 `<Space>`，`,` 是本地 Leader（`maplocalleader`）。完整分组见 [MODULES.md](MODULES.md)。
+
 | 快捷键 | 功能 |
 |--------|------|
-| `,` | 前缀键（Leader） |
-| `,w` / `,q` | 保存 / 退出 |
-| `,n` / `,p` | 下一个 / 上一个 Buffer |
-| `,nt` | 切换 NERDTree |
-| `,xx` / `,xu` | 注释 / 反注释一行 |
-| `,cc` / `,cu` | 注释 / 反注释块 |
+| `<Space>` / `,` | Leader / 本地 Leader |
+| `<Space>fs` / `<Space>fS` | 保存当前文件 / 保存全部 |
+| `<Space>ff` | 文件搜索（fzf 可用时 `:Files`，否则原生 `:find`） |
+| `<Space>sg` | 全文搜索（fzf + ripgrep 可用时 `:Rg`，否则 vimgrep） |
+| `<Space>bn` / `<Space>bp` | 下一个 / 上一个 Buffer |
+| `<Space>n` / `<Space>pt` | 切换 NERDTree |
+| `<Space>cc` / `<Space>cu` | 注释 / 反注释（nerdcommenter 默认映射，随 Leader） |
 | `Ctrl-h/j/k/l` | 移动到左/下/上/右窗口 |
-| `%%` | 在命令中展开 `%` 路径 |
-| `jj` | 插入模式下快速 Esc |
+| `%%` | 命令行中展开当前文件路径（Vim 内置行为） |
 
 ### 🎨 配色
 
-- 默认配色: `gruvbox` (dark hard contrast)
-- 自动降级: 如果配色不存在，自动加载默认配色
+- 优先 `tokyonight-vim`，未安装时回退 `gruvbox`
+- 自动降级: 两者都不可用时 `colorscheme default`，不阻塞启动
 
 ### 🔤 搜索优化
 
@@ -128,6 +137,11 @@ vim +PlugInstall +qa
 
 ## 性能注意
 
-- 插件懒加载（`Plug 'xxx', { 'on': [...] }` / `{ 'for': [...] }`）
-- 避免使用 `autocmd VimEnter *` 阻塞启动
+当前 `plugins/plugins.vim` 里的插件全部是启动时加载，没有使用 `on` / `for` 懒加载。
+唯一会在启动阶段阻塞的是首次安装分支：
+
+- `plugins.vim` 的 vim-plug 自举段：检测到 `plug.vim` 缺失时下载，然后执行
+  `PlugInstall --sync | source $MYVIMRC` 一次性装完全部插件；插件目录就绪后
+  该分支不再触发，后续启动没有这段阻塞。
+- 想进一步提速可给 `Plug` 加 `{ 'on': [...] }` / `{ 'for': [...] }` 自行按需懒加载。
 - 启动时间分析：`vim --startuptime vim.log`

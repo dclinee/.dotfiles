@@ -39,9 +39,10 @@ set mouse=a
 syntax enable
 
 " 自动缩进
+" 不全局启用 cindent：它是 C 系缩进规则，会污染 markdown/yaml/text 等非 C 文件；
+" C/C++ 等由 $VIMRUNTIME/ftplugin 的 setlocal cindent 自行开启
 set autoindent
 set smartindent
-set cindent
 
 " 缩进设置（默认 4 空格，特定文件类型在 ftplugin/ 中覆盖）
 set tabstop=4
@@ -66,13 +67,16 @@ set list
 set listchars=tab:→\ ,trail:·,nbsp:␣
 
 " 自动换行
+" textwidth=0：默认不做硬换行（避免在代码里插入不必要的换行）；
+" 需要折行的类型在 ftplugin/ 中显式设置（python=88 / rust=100 / markdown=80）
 set wrap
 set linebreak
-set textwidth=80
+set textwidth=0
 
-" 启用自动保存
+" 启用自动保存（切换缓冲区时保存当前文件）
+" 不启用 autowriteall：它会在 :q / 切窗口等场景把「所有」修改都落盘，误操作风险高，
+" 需要时可在 ~/.vimrc.local 中自行 set autowriteall
 set autowrite
-set autowriteall
 
 " 启用自动恢复
 set undofile
