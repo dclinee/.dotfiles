@@ -255,9 +255,9 @@ alias emlisp="et ~/.dotfiles/emacs/lisp/"
 alias eminstall="et ~/.dotfiles/emacs/install.sh"
 alias emlog="less /tmp/dotfiles_emacs_install_*.log"
 
-# 默认编辑器
-export EDITOR="$et"
-export VISUAL="$e"
+# 默认编辑器（别名不会在赋值中展开，必须写字面命令；带 -a 保证 server 未启动时自动拉起）
+export EDITOR="emacsclient -t -a $EMACS_BIN"
+export VISUAL="emacsclient -c -n -a $EMACS_BIN"
 
 # 智能替换原生emacs命令
 # 规则：带选项（-nw / --batch / --version / -q / --daemon ...）一律交给真实二进制，
