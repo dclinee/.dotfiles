@@ -8,8 +8,5 @@ extra-index-url = [
   "https://pypi.mirrors.ustc.edu.cn/simple/",
 ]
 
-# 缓存目录
-cache-dir = "~/.cache/uv"
-
 # 并发下载
 concurrent-downloads = 100

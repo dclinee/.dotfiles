@@ -292,5 +292,4 @@ clean: ## 清理缓存
 	@printf "$(CYAN)→ 清理缓存...$(RESET)\n"
 	@rm -rf ~/.cache/zsh/zcompdump* 2>/dev/null; true
 	@brew cleanup 2>/dev/null || true
-	@zsh -ic 'zinit delete --all' 2>/dev/null || true
 	@printf "$(GREEN)✅ 清理完成！$(RESET)\n"
