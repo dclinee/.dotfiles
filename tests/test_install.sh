@@ -741,7 +741,7 @@ test_pwsh_module() {
   assert_file_contains "Makefile 包含 pwsh-check target" \
     "$DOTFILES_ROOT/Makefile" "pwsh-check"
   assert_file_contains "Makefile doctor 循环包含 pwsh" \
-    "$DOTFILES_ROOT/Makefile" "python rust pwsh"
+    "$DOTFILES_ROOT/Makefile" "python rust tmux pwsh"
   assert_file_contains "validate.sh 包含 PowerShell AST 检查" \
     "$DOTFILES_ROOT/validate.sh" "Parser"
 }
@@ -754,6 +754,24 @@ test_platform_files() {
 
   assert_file_not_contains "linux.zsh 无 defaults 命令" \
     "$DOTFILES_ROOT/zsh/platform/linux.zsh" "defaults"
+}
+
+test_module_check_coverage() {
+  log_info "测试: 模块体检与 lib 单测覆盖"
+
+  assert_file_exists "emacs/check.sh 存在" "$DOTFILES_ROOT/emacs/check.sh"
+  assert_file_contains "emacs/check.sh 调用 check_summary" \
+    "$DOTFILES_ROOT/emacs/check.sh" "check_summary"
+
+  assert_file_exists "editorconfig/check.sh 存在" "$DOTFILES_ROOT/editorconfig/check.sh"
+  assert_file_contains "editorconfig/check.sh 使用 check_symlinks" \
+    "$DOTFILES_ROOT/editorconfig/check.sh" "check_symlinks"
+
+  # make test 与 CI 都必须运行 lib 单元测试
+  assert_file_contains "Makefile test 接入 lib/common 单测" \
+    "$DOTFILES_ROOT/Makefile" "tests/test_lib_common.sh"
+  assert_file_contains "CI 接入 lib/common 单测" \
+    "$DOTFILES_ROOT/.github/workflows/ci.yml" "tests/test_lib_common.sh"
 }
 
 test_performance_script() {
@@ -921,6 +939,7 @@ run_all_tests() {
   test_starship_toml_comments
   test_platform_files
   test_pwsh_module
+  test_module_check_coverage
   test_performance_script
   test_plugin_order
   test_plugin_find_fallback

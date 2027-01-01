@@ -100,11 +100,20 @@ jobs:
       - name: Run static tests
         run: ./tests/test_install.sh static
 
+      - name: Run lib unit tests
+        run: |
+          for t in tests/test_lib_common.sh tests/test_lib_net.sh tests/test_lib_symlink.sh; do
+            echo "::group::$t"
+            bash "$t"
+            echo "::endgroup::"
+          done
+
       - name: Module health checks (check.sh)
         run: |
           # check.sh 为运行时状态体检：CI 干净环境缺少 brew/wezterm 等工具属预期，
           # 用 || true 容错避免误红；所有输出仍完整保留在日志中，结构性错误可见。
-          for m in brew git tmux vim zsh ssh pwsh; do
+          # 模块清单须与 Makefile 的 doctor target 保持一致。
+          for m in editorconfig git ssh brew zsh vim emacs wezterm python rust tmux pwsh; do
             echo "::group::$m/check.sh"
             bash "$m/check.sh" || true
             echo "::endgroup::"
@@ -154,15 +163,7 @@ jobs:
       - name: Print coverage summary
         run: |
           if [[ -f coverage/test_install.sh/kcov-results.json ]]; then
-            python3 -c "
-import json, sys
-with open('coverage/test_install.sh/kcov-results.json') as f:
-    data = json.load(f)
-cov = data.get('percent_covered', 0)
-covered = data.get('covered_lines', 0)
-total = data.get('total_lines', 0)
-print(f'Code Coverage: {cov:.1f}% ({covered}/{total} lines)')
-"
+            python3 -c "import json; d = json.load(open('coverage/test_install.sh/kcov-results.json')); cov = d.get('percent_covered', 0); covered = d.get('covered_lines', 0); total = d.get('total_lines', 0); print(f'Code Coverage: {cov:.1f}% ({covered}/{total} lines)')"
           else
             echo "Coverage report generated in coverage/"
             ls -la coverage/ || true

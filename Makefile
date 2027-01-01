@@ -4,7 +4,7 @@
 # 统一命令入口，简化操作
 # 设计原则：所有 target 都委托给 per-component install.sh，避免与 bootstrap.sh 逻辑漂移
 
-.PHONY: install update backup test check doctor clean help pwsh pwsh-check zsh zsh-check vim vim-check emacs wezterm wezterm-check wezterm-uninstall brew brew-check python rust tmux tmux-check git git-check ssh ssh-check ssh-uninstall editorconfig rust-check rust-upgrade rust-clean rust-uninstall rust-pin python-check python-install python-venv python-clean python-upgrade python-uninstall python-pin perf validate
+.PHONY: install update backup test check doctor clean help pwsh pwsh-check zsh zsh-check vim vim-check emacs emacs-check wezterm wezterm-check wezterm-uninstall brew brew-check python rust tmux tmux-check git git-check ssh ssh-check ssh-uninstall editorconfig editorconfig-check rust-check rust-upgrade rust-clean rust-uninstall rust-pin python-check python-install python-venv python-clean python-upgrade python-uninstall python-pin perf validate
 
 # 默认目标
 .DEFAULT_GOAL := help
@@ -228,8 +228,13 @@ backup: ## 备份当前配置
 
 ##@ 诊断
 
-test: ## 运行静态测试
+test: ## 运行静态测试 + lib 单元测试
 	@bash tests/test_install.sh static
+	@for t in tests/test_lib_common.sh tests/test_lib_net.sh tests/test_lib_symlink.sh; do \
+		printf "$(CYAN)→ %s$(RESET)\n" "$$t"; \
+		bash "$$t" || exit 1; \
+	done
+	@printf "$(GREEN)✅ 全部测试通过$(RESET)\n"
 
 check: ## 快速环境检查
 	@zsh -ic 'check_env' 2>/dev/null || printf "请先安装配置: make install\n"
@@ -250,10 +255,17 @@ vim-check: ## Vim 模块体检
 zsh-check: ## Zsh 模块体检
 	@bash zsh/check.sh
 
+emacs-check: ## Emacs 模块体检
+	@bash emacs/check.sh
+
+editorconfig-check: ## EditorConfig 模块体检
+	@bash editorconfig/check.sh
+
+# 模块清单须与 .github/workflows/ci.yml 的 "Module health checks" 保持一致
 doctor: ## 全模块环境体检（汇总报告，单模块失败不中断）
 	@printf "$(BOLD)=== Dotfiles 全模块体检 ===$(RESET)\n"; \
 	fail=0; \
-	for m in brew zsh vim git tmux ssh wezterm python rust pwsh; do \
+	for m in editorconfig git ssh brew zsh vim emacs wezterm python rust tmux pwsh; do \
 		printf "\n$(CYAN)── %s ──$(RESET)\n" "$$m"; \
 		bash "$$m/check.sh" || fail=$$((fail + 1)); \
 	done; \

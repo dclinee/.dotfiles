@@ -38,7 +38,7 @@ Dotfiles 共有 13 个独立模块，每个模块自带 `_common.sh` 公共加�
 └── tools.list        # 工具清单（可选，python/rust 用）
 ```
 
-> Docker/editorconfig 模块是例外：Docker 是容器编排模块（无 install.sh），editorconfig 极简（只有一个软链）。
+> Docker 模块是例外：它是容器编排模块，没有 install.sh，用 build.sh 统一驱动。
 
 ## 模块分类
 

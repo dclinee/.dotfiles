@@ -2,7 +2,8 @@
 # pre-push: 检查目标分支保护
 set -euo pipefail
 
-protected_branches="main master develop"
+# 个人 dotfiles 仓库允许直推 main；master/develop 若出现在其他项目仍受保护
+protected_branches="master develop"
 
 while read local_ref local_sha remote_ref remote_sha; do
   remote_branch="${remote_ref#refs/heads/}"
